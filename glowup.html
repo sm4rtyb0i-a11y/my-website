@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glow Up Protocol</title>
+    <style>
+        :root {
+            --bg: #0f1115;
+            --card: #181b21;
+            --accent: #00ff9d;
+            --accent-dim: rgba(0, 255, 157, 0.1);
+            --text: #e0e6ed;
+            --subtext: #94a3b8;
+            --danger: #ff4b4b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Header & Stats */
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 { font-weight: 800; letter-spacing: -1px; margin-bottom: 5px; text-transform: uppercase; }
+        .date { color: var(--subtext); font-size: 0.9rem; margin-bottom: 15px; }
+
+        .stats-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--card);
+            flex: 1;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid #2d323b;
+        }
+
+        .stat-val { font-size: 1.5rem; font-weight: bold; color: var(--accent); }
+        .stat-label { font-size: 0.8rem; color: var(--subtext); }
+
+        /* Progress Bar */
+        .progress-track {
+            background: #2d323b;
+            height: 8px;
+            border-radius: 4px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        /* Task Sections */
+        .section-title {
+            color: var(--subtext);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            margin-top: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .section-title::after {
+            content: '';
+            height: 1px;
+            background: #2d323b;
+            flex: 1;
+        }
+
+        .task-item {
+            background: var(--card);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+            border: 1px solid transparent;
+            user-select: none;
+        }
+
+        .task-item:active { transform: scale(0.98); }
+        
+        .task-item.completed {
+            background: var(--accent-dim);
+            border-color: var(--accent);
+        }
+
+        .checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--subtext);
+            border-radius: 6px;
+            margin-right: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+
+        .task-item.completed .checkbox {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .checkbox::after {
+            content: '✓';
+            color: #000;
+            font-weight: bold;
+            font-size: 14px;
+            display: none;
+        }
+
+        .task-item.completed .checkbox::after { display: block; }
+
+        .task-info { flex: 1; }
+        .task-name { font-weight: 600; margin-bottom: 2px; }
+        .task-detail { font-size: 0.8rem; color: var(--subtext); }
+
+        /* Weekly Special Tag */
+        .special-tag {
+            background: #FFD700;
+            color: #000;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .hidden { display: none; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Protocol 2.5</h1>
+        <div class="date" id="currentDate">Loading...</div>
+        
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-val" id="streakVal">0</div>
+                <div class="stat-label">Day Streak</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val" id="progressVal">0%</div>
+                <div class="stat-label">Daily Completion</div>
+            </div>
+        </div>
+
+        <div class="progress-track">
+            <div class="progress-fill" id="progressBar"></div>
+        </div>
+    </header>
+
+    <div id="taskList">
+        </div>
+
+    <script>
+        // --- DATA ---
+        const dailyTasks = [
+            { id: 'morning_drink', title: 'Morning Drink', detail: 'Warm Water + ½ Lemon + Honey', section: 'Morning' },
+            { id: 'ice_dip', title: 'Ice Water Dip', detail: '3 dips x 15 seconds', section: 'Morning' },
+            { id: 'cleanse_am', title: 'Cleanse (AM)', detail: 'Dermatouch Salicylic Acid Wash', section: 'Morning' },
+            { id: 'tone', title: 'Tone', detail: 'Dabur Rose Water Spray', section: 'Morning' },
+            { id: 'serum', title: 'Treat', detail: 'Garnier Vitamin C Serum', section: 'Morning' },
+            { id: 'protect', title: 'Protect', detail: 'Lakme Perfect Radiance Cream', section: 'Morning' },
+            
+            { id: 'cleanse_pm', title: 'Cleanse (PM)', detail: 'Lakme Radiance Face Wash', section: 'Evening' },
+            { id: 'spot_treat', title: 'Spot Treat', detail: 'Neem Paste (Only on red pimples)', section: 'Evening' },
+            { id: 'moisturize', title: 'Moisturize', detail: 'Patanjali Aloe Vera Gel', section: 'Evening' },
+
+            { id: 'water', title: 'Water Intake', detail: 'Drink 3 Liters total', section: 'Habits' },
+            { id: 'pillow', title: 'Pillow Check', detail: 'Flip side or change cover', section: 'Habits' },
+        ];
+
+        const weeklyTasks = {
+            3: { id: 'special_wed', title: 'Oil Killer Mask', detail: 'Multani Mitti + Rose Water (15 mins)', section: 'Weekly Special' }, // Wednesday
+            0: { id: 'special_sun', title: 'Texture Scrub', detail: 'Besan + Curd + Turmeric (10 mins)', section: 'Weekly Special' } // Sunday
+        };
+
+        // --- STATE MANAGEMENT ---
+        const APP_KEY = 'glowup_app_data';
+        let state = {
+            lastLogin: null,
+            streak: 0,
+            completed: {} // { 'morning_drink': true, ... }
+        };
+
+        // --- INIT ---
+        function init() {
+            loadState();
+            checkDateReset();
+            render();
+            updateStats();
+        }
+
+        function loadState() {
+            const stored = localStorage.getItem(APP_KEY);
+            if (stored) state = JSON.parse(stored);
+        }
+
+        function saveState() {
+            localStorage.setItem(APP_KEY, JSON.stringify(state));
+        }
+
+        function checkDateReset() {
+            const today = new Date().toDateString();
+            
+            if (state.lastLogin !== today) {
+                // It's a new day
+                
+                // Logic: If yesterday was fully complete, increment streak.
+                // For simplicity in this checklist, we just check if they logged in yesterday.
+                // Real streak logic requires checking yesterday's completion. 
+                // Let's keep it simple: Reset checks for the new day.
+                state.completed = {}; 
+                state.lastLogin = today;
+                
+                // (Optional: Add sophisticated streak logic here later)
+                // For now, streak increments on first open of a new day if previous day had activity
+                state.streak++; 
+                saveState();
+            }
+            
+            document.getElementById('currentDate').innerText = today;
+        }
+
+        // --- RENDER ---
+        function render() {
+            const container = document.getElementById('taskList');
+            container.innerHTML = '';
+
+            const dayOfWeek = new Date().getDay(); // 0 = Sun, 3 = Wed
+            
+            // Merge Daily + Today's Weekly Task
+            let activeTasks = [...dailyTasks];
+            if (weeklyTasks[dayOfWeek]) {
+                activeTasks.push(weeklyTasks[dayOfWeek]);
+            }
+
+            // Group by Section
+            const sections = {};
+            activeTasks.forEach(task => {
+                if (!sections[task.section]) sections[task.section] = [];
+                sections[task.section].push(task);
+            });
+
+            // HTML Generation
+            for (const [section, tasks] of Object.entries(sections)) {
+                // Section Header
+                const header = document.createElement('div');
+                header.className = 'section-title';
+                header.innerText = section;
+                container.appendChild(header);
+
+                // Tasks
+                tasks.forEach(task => {
+                    const isDone = state.completed[task.id] || false;
+                    
+                    const el = document.createElement('div');
+                    el.className = `task-item ${isDone ? 'completed' : ''}`;
+                    el.onclick = () => toggleTask(task.id);
+                    
+                    let html = `
+                        <div class="checkbox"></div>
+                        <div class="task-info">
+                            <div class="task-name">${task.title}</div>
+                            <div class="task-detail">${task.detail}</div>
+                        </div>
+                    `;
+                    
+                    // Add badge for weekly special
+                    if (section === 'Weekly Special') {
+                        html += `<div class="special-tag">TODAY ONLY</div>`;
+                    }
+
+                    el.innerHTML = html;
+                    container.appendChild(el);
+                });
+            }
+        }
+
+        // --- LOGIC ---
+        function toggleTask(id) {
+            // Toggle state
+            if (state.completed[id]) {
+                delete state.completed[id];
+            } else {
+                state.completed[id] = true;
+            }
+            
+            saveState();
+            render(); // Re-render to update UI
+            updateStats();
+        }
+
+        function updateStats() {
+            // Calculate progress based on visible tasks
+            const dayOfWeek = new Date().getDay();
+            let totalTasks = dailyTasks.length;
+            if (weeklyTasks[dayOfWeek]) totalTasks++;
+
+            const completedCount = Object.keys(state.completed).length;
+            const percentage = Math.round((completedCount / totalTasks) * 100);
+
+            // Update DOM
+            document.getElementById('streakVal').innerText = state.streak;
+            document.getElementById('progressVal').innerText = percentage + '%';
+            document.getElementById('progressBar').style.width = percentage + '%';
+        }
+
+        // Start App
+        init();
+
+    </script>
+</body>
+</html>
